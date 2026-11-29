@@ -885,6 +885,28 @@ def set_style():
                          "axes.spines.top": False, "axes.spines.right": False})
 
 
+_TEXT_SCALE = 1.0
+
+
+def set_text_scale(k: float = 1.0):
+    """Multiply every font size in later figures by k (tick labels, titles, legends and explicit fontsize= alike).
+    Used for the presentation figures (sections 10.1-12), which are shrunk to fit a slide; k = 1 switches it off."""
+    import matplotlib.font_manager as fm
+    if not hasattr(fm.FontProperties, "_unscaled_set_size"):
+        fm.FontProperties._unscaled_set_size = fm.FontProperties.set_size
+    unscaled = fm.FontProperties._unscaled_set_size
+    global _TEXT_SCALE
+    _TEXT_SCALE = k
+    if k == 1:
+        fm.FontProperties.set_size = unscaled
+        return
+
+    def set_size(self, size):
+        unscaled(self, size)
+        self._size = self._size * k
+    fm.FontProperties.set_size = set_size
+
+
 def savefig(fig, stakeholder: str, name: str):
     """figures/<stakeholder>/<name>.png - one folder per audience."""
     d = FIG_DIR / stakeholder
@@ -900,12 +922,13 @@ def same_xlim(*axes):
         a.set_xlim(lo, hi)
 
 
-def micro_legend(ax, colors: dict, title=""):
-    """One-line legend directly above the plot (under the title), in the same order as the bars."""
+def micro_legend(ax, colors: dict, title="", ncol=None):
+    """One-line legend directly above the plot (under the title), in the same order as the bars. `ncol=1` stacks it."""
     handles = [mpl.patches.Patch(color=c, label=name) for name, c in colors.items()]
-    ax.legend(handles=handles, ncol=len(handles), loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False,
+    ax.legend(handles=handles, ncol=ncol or len(handles), loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False,
               fontsize=10, handlelength=1.2, borderaxespad=0.3, columnspacing=1.5)
-    ax.set_title(title, pad=28 if title else 20)
+    rows = 1 if not ncol else -(-len(handles) // ncol)
+    ax.set_title(title, pad=(28 + 14 * (rows - 1) if title else 20) * _TEXT_SCALE)
 
 
 def plot_contributions(ax, contrib: pd.Series, title="", xlabel="Change in predicted risk (percentage points)",
