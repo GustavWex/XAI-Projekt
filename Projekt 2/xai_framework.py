@@ -766,10 +766,11 @@ def forward_from_layer(model, H: np.ndarray, layer=0) -> np.ndarray:
     return 1 / (1 + np.exp(-Z[:, 0]))
 
 
-def concept_ablation(model, X_members: pd.DataFrame, X_concept: pd.DataFrame, X_other: pd.DataFrame,
+def concept_deletion(model, X_members: pd.DataFrame, X_concept: pd.DataFrame, X_other: pd.DataFrame,
                      X_pool: pd.DataFrame, layer=0, method="Logistic regression", n_runs=10, n=300,
                      seed=SEED) -> dict:
-    """What the network loses when a concept is removed from a hidden layer. For each person in X_members
+    """Concept deletion: the week 6 deletion test (mean replacement) applied to a week 11 CAV. What the network
+    loses when a concept is deleted from a hidden layer. For each person in X_members
     (persons who have the concept) the coordinate along the CAV is moved to the average coordinate of
     persons without the concept; everything orthogonal to the CAV is kept, and the rest of the network is
     run with `forward_from_layer`. The CAV is built `n_runs` times (n persons per group, as in `tcav`) and
